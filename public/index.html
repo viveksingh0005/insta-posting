@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Post</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:grid;place-items:center;background:#111;color:#eee;font-family:system-ui,sans-serif;padding:16px}
+  .card{width:100%;max-width:380px;background:#1c1c1c;border-radius:16px;padding:20px;display:grid;gap:12px}
+  input,textarea,button{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#222;color:#eee;font-size:16px}
+  button{background:#e1306c;border:0;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.5}
+  img{width:100%;border-radius:10px;display:none}
+  #msg{text-align:center;min-height:1.2em}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Post to Instagram</h2>
+  <input type="file" id="photo" accept="image/*">
+  <img id="preview" alt="">
+  <textarea id="caption" rows="3" placeholder="Caption (optional)"></textarea>
+  <input type="password" id="password" placeholder="Password">
+  <button id="btn">Post</button>
+  <p id="msg"></p>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+
+function toJpeg(file, maxSide = 1440) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error("Image error"))), "image/jpeg", 0.88);
+    };
+    img.onerror = () => reject(new Error("Could not read image"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+$("photo").onchange = () => {
+  const f = $("photo").files[0];
+  if (f) { $("preview").src = URL.createObjectURL(f); $("preview").style.display = "block"; }
+};
+
+$("btn").onclick = async () => {
+  const f = $("photo").files[0];
+  if (!f) { $("msg").textContent = "Pehle photo chunein"; return; }
+  $("btn").disabled = true;
+  $("msg").textContent = "Posting...";
+  try {
+    const jpg = await toJpeg(f);
+    const res = await fetch("/api/post", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "x-password": $("password").value,
+        "x-caption": encodeURIComponent($("caption").value),
+      },
+      body: jpg,
+    });
+    const text = await res.text();
+    $("msg").textContent = res.ok ? "Post ho gaya ✅" : text;
+  } catch (e) {
+    $("msg").textContent = e.message;
+  }
+  $("btn").disabled = false;
+};
+</script>
+</body>
+</html>
