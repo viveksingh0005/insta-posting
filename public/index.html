@@ -2,29 +2,246 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090c">
 <title>Photo Post</title>
 <style>
+  :root{
+    --bg:#09090c;
+    --surface:#121217;
+    --field:#0d0d11;
+    --line:rgba(255,255,255,.07);
+    --line-strong:rgba(255,255,255,.14);
+    --text:#e8e8ee;
+    --muted:#8b8b98;
+    --accent:#d9457a;
+    --accent-2:#dc6a3e;
+    --ring:rgba(217,69,122,.22);
+    --r-card:28px;
+    --r-field:16px;
+  }
+
   *{box-sizing:border-box;margin:0;padding:0}
-  body{min-height:100vh;display:grid;place-items:center;background:#111;color:#eee;font-family:system-ui,sans-serif;padding:16px}
-  .card{width:100%;max-width:380px;background:#1c1c1c;border-radius:16px;padding:20px;display:grid;gap:12px}
-  input,textarea,button{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#222;color:#eee;font-size:16px}
-  button{background:#e1306c;border:0;font-weight:600;cursor:pointer}
-  button:disabled{opacity:.5}
-  img{width:100%;border-radius:10px;display:none}
-  #msg{text-align:center;min-height:1.2em}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark}
+
+  body{
+    min-height:100vh;
+    min-height:100dvh;
+    display:grid;
+    place-items:center;
+    background:
+      radial-gradient(70% 45% at 50% -8%,rgba(217,69,122,.10),transparent 70%),
+      radial-gradient(60% 40% at 100% 100%,rgba(90,80,200,.07),transparent 70%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    overflow-x:hidden;
+    padding:
+      max(16px,env(safe-area-inset-top))
+      max(16px,env(safe-area-inset-right))
+      max(16px,env(safe-area-inset-bottom))
+      max(16px,env(safe-area-inset-left));
+  }
+
+  /* ---------- Card ---------- */
+  .card{
+    position:relative;
+    width:100%;
+    max-width:400px;
+    padding:22px;
+    border-radius:var(--r-card);
+    display:grid;
+    gap:14px;
+    background:linear-gradient(180deg,#16161c 0%,var(--surface) 100%);
+    border:1px solid var(--line);
+    box-shadow:
+      0 40px 80px -30px rgba(0,0,0,.8),
+      0 2px 6px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.05);
+    animation:rise .6s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+  /* ---------- Header ---------- */
+  .head{display:flex;align-items:center;gap:14px;padding-bottom:2px}
+  .badge{
+    flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;
+    color:#f08ab0;
+    background:rgba(217,69,122,.12);
+    border:1px solid rgba(217,69,122,.24);
+  }
+  .badge svg{width:23px;height:23px}
+  h2{font-size:20px;font-weight:650;letter-spacing:-.02em;line-height:1.2;color:#f1f1f6}
+  .head p{margin-top:3px;font-size:13.5px;color:var(--muted)}
+
+  svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- Photo picker ---------- */
+  .drop{
+    position:relative;display:grid;cursor:pointer;
+    padding:6px;border-radius:22px;
+    background:var(--field);
+    border:1px solid var(--line);
+    transition:border-color .25s,background .25s,transform .2s;
+  }
+  .drop:focus-within{border-color:rgba(217,69,122,.5);box-shadow:0 0 0 4px var(--ring)}
+  .drop:active{transform:scale(.992)}
+  @media (hover:hover){.drop:hover{border-color:var(--line-strong)}}
+
+  .drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+  .drop-empty{
+    display:grid;place-items:center;align-content:center;gap:5px;text-align:center;
+    min-height:176px;padding:20px;border-radius:17px;
+    border:1.5px dashed rgba(255,255,255,.12);
+    color:var(--muted);
+    transition:border-color .25s;
+  }
+  @media (hover:hover){.drop:hover .drop-empty{border-color:rgba(217,69,122,.45)}}
+  .drop-empty .ico{
+    width:52px;height:52px;border-radius:50%;display:grid;place-items:center;margin-bottom:6px;
+    color:#c9c9d4;
+    background:rgba(255,255,255,.04);
+    border:1px solid var(--line);
+  }
+  .drop-empty .ico svg{width:23px;height:23px}
+  .drop-empty strong{color:var(--text);font-size:15.5px;font-weight:600}
+  .drop-empty span{font-size:13px}
+
+  img{
+    display:none;width:100%;border-radius:17px;
+    max-height:55vh;max-height:min(55dvh,460px);
+    object-fit:contain;background:#050507;
+  }
+  /* swap placeholder for preview, using only CSS (JS sets display:block on the image) */
+  #preview[style*="block"] ~ .drop-empty{display:none}
+
+  .drop-change{
+    display:none;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);
+    align-items:center;gap:7px;padding:9px 15px;border-radius:999px;
+    font-size:13px;font-weight:600;color:#ececf2;white-space:nowrap;
+    background:rgba(9,9,12,.72);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    border:1px solid var(--line-strong);
+  }
+  .drop-change svg{width:15px;height:15px}
+  #preview[style*="block"] ~ .drop-change{display:inline-flex}
+
+  /* ---------- Fields ---------- */
+  .field{position:relative}
+  .field svg{
+    position:absolute;left:16px;top:50%;transform:translateY(-50%);
+    width:19px;height:19px;color:#6f6f7c;pointer-events:none;transition:color .25s;
+  }
+  .field:focus-within svg{color:#f08ab0}
+  input[type=password],textarea{
+    width:100%;padding:15px 16px;border-radius:var(--r-field);
+    border:1px solid var(--line);
+    background:var(--field);
+    color:var(--text);font:inherit;font-size:16px; /* 16px stops iOS zoom-on-focus */
+    outline:none;-webkit-appearance:none;appearance:none;
+    transition:border-color .25s,box-shadow .25s,background .25s;
+  }
+  .field input{padding-left:46px}
+  textarea{resize:none;min-height:92px;line-height:1.5}
+  ::placeholder{color:#5f5f6c}
+  input[type=password]:focus,textarea:focus{
+    border-color:rgba(217,69,122,.5);
+    box-shadow:0 0 0 4px var(--ring);
+  }
+
+  /* ---------- Button ---------- */
+  button{
+    position:relative;overflow:hidden;width:100%;min-height:54px;padding:14px 18px;margin-top:2px;
+    border:0;border-radius:var(--r-field);
+    font:inherit;font-size:16.5px;font-weight:620;letter-spacing:.1px;color:#fff;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent) 0%,var(--accent-2) 100%);
+    box-shadow:0 12px 26px -12px rgba(217,69,122,.6),inset 0 1px 0 rgba(255,255,255,.18);
+    transition:transform .2s,filter .2s,opacity .2s,box-shadow .2s;
+    -webkit-appearance:none;appearance:none;touch-action:manipulation;
+  }
+  .btn-in{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+  .btn-in svg{width:19px;height:19px}
+  @media (hover:hover){
+    button:hover:not(:disabled){filter:brightness(1.07);box-shadow:0 14px 30px -12px rgba(217,69,122,.75),inset 0 1px 0 rgba(255,255,255,.2)}
+  }
+  button:active:not(:disabled){transform:scale(.98)}
+  button:focus-visible{outline:2px solid rgba(255,255,255,.6);outline-offset:3px}
+  button:disabled{opacity:.7;cursor:progress}
+  button:disabled::after{ /* soft shimmer while posting */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);
+    transform:translateX(-100%);animation:shine 1.3s linear infinite;
+  }
+  @keyframes shine{to{transform:translateX(100%)}}
+
+  /* ---------- Message ---------- */
+  #msg{
+    text-align:center;min-height:1.3em;font-size:14px;line-height:1.4;
+    color:var(--muted);word-break:break-word;
+  }
+
+  /* ---------- Small phones / short screens ---------- */
+  @media (max-width:420px){
+    .card{padding:18px;border-radius:26px;gap:13px}
+    h2{font-size:19px}
+    .drop-empty{min-height:164px}
+  }
+  @media (max-height:640px){
+    body{place-items:start center}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
 </style>
 </head>
 <body>
 <div class="card">
-  <h2>Post to Instagram</h2>
-  <input type="file" id="photo" accept="image/*">
-  <img id="preview" alt="">
+  <header class="head">
+    <span class="badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/></svg>
+    </span>
+    <div>
+      <h2>Post to Instagram</h2>
+      <p>Pick a photo, add a caption, share.</p>
+    </div>
+  </header>
+
+  <label class="drop" for="photo">
+    <input type="file" id="photo" accept="image/*">
+    <img id="preview" alt="">
+    <div class="drop-empty">
+      <div class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 15v2a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2"/></svg>
+      </div>
+      <strong>Choose a photo</strong>
+      <span>Tap to browse your gallery</span>
+    </div>
+    <span class="drop-change">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/></svg>
+      Change photo
+    </span>
+  </label>
+
   <textarea id="caption" rows="3" placeholder="Caption (optional)"></textarea>
-  <input type="password" id="password" placeholder="Password">
-  <button id="btn">Post</button>
-  <p id="msg"></p>
+
+  <div class="field">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+  </div>
+
+  <button id="btn">
+    <span class="btn-in">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/></svg>
+      Post
+    </span>
+  </button>
+  <p id="msg" aria-live="polite"></p>
 </div>
+
 <script>
 const $ = (id) => document.getElementById(id);
 
